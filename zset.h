@@ -47,3 +47,15 @@ void zset_delete(
 
 // Release all elements and reset the sorted set.
 void zset_clear(ZSet *zset);
+
+
+// Find the first element >= (score, name).
+ZNode *zset_seekge(
+    ZSet *zset,
+    double score,
+    const char *name,
+    size_t len
+);
+
+// Move relative to the given node.
+ZNode *znode_offset(ZNode *node, int64_t offset);

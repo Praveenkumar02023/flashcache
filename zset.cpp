@@ -255,3 +255,69 @@ void zset_clear(ZSet *zset) {
         zset_delete(zset, node);
     }
 }
+
+
+ZNode *zset_seekge(
+    ZSet *zset,
+    double score,
+    const char *name,
+    size_t len
+) {
+    AVLNode *cur = zset->root;
+    AVLNode *found = NULL;
+
+    // Temporary comparison key.
+    ZNode key = {};
+    key.score = score;
+    key.len = len;
+
+    // We only use the name for comparison.
+    // Do not copy it into key.name (flexible array).
+    //
+    // Instead, compare manually below.
+
+    while (cur) {
+        ZNode *node =
+            ZSET_CONTAINER_OF(cur, ZNode, tree);
+
+        bool less = false;
+
+        if (node->score != score) {
+            less = node->score < score;
+        } else {
+            size_t min_len =
+                node->len < len ? node->len : len;
+
+            int cmp = memcmp(node->name, name, min_len);
+
+            if (cmp != 0) {
+                less = cmp < 0;
+            } else {
+                less = node->len < len;
+            }
+        }
+
+        if (less) {
+            cur = cur->right;
+        } else {
+            found = cur;
+            cur = cur->left;
+        }
+    }
+
+    return found
+        ? ZSET_CONTAINER_OF(found, ZNode, tree)
+        : NULL;
+}
+
+ZNode *znode_offset(ZNode *node, int64_t offset) {
+    if (!node) {
+        return NULL;
+    }
+
+    AVLNode *result = avl_offset(&node->tree, offset);
+
+    return result
+        ? ZSET_CONTAINER_OF(result, ZNode, tree)
+        : NULL;
+}

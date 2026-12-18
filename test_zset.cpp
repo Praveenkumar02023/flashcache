@@ -4,7 +4,6 @@
 #include <cassert>
 #include <cstddef>
 #include <iostream>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -53,6 +52,64 @@ static void verify_tree(ZSet &zset) {
         assert(node != nullptr);
         assert(node->score == score);
     }
+}
+
+static void test_range_helpers() {
+    ZSet zset;
+
+    zset_insert(&zset, "Aman", 4, 10);
+    zset_insert(&zset, "Karan", 5, 20);
+    zset_insert(&zset, "Rahul", 5, 20);
+    zset_insert(&zset, "Praveen", 7, 30);
+    zset_insert(&zset, "Sam", 3, 40);
+
+
+    // Search from the beginning.
+    ZNode *node = zset_seekge(&zset, 0, "", 0);
+    assert(node != NULL);
+    assert(std::string(node->name, node->len) == "Aman");
+
+    // Search for score 20.
+    node = zset_seekge(&zset, 20, "", 0);
+    assert(node != NULL);
+    assert(std::string(node->name, node->len) == "Karan");
+
+    // Search for a specific pair.
+    node = zset_seekge(&zset, 20, "Rahul", 5);
+    assert(node != NULL);
+    assert(std::string(node->name, node->len) == "Rahul");
+
+    // Search between existing scores.
+    node = zset_seekge(&zset, 25, "", 0);
+    assert(node != NULL);
+    assert(std::string(node->name, node->len) == "Praveen");
+
+    // Search beyond the largest element.
+    node = zset_seekge(&zset, 50, "", 0);
+    assert(node == NULL);
+
+    // Test offsets.
+    node = zset_seekge(&zset, 20, "", 0);
+
+    node = znode_offset(node, 1);
+    assert(node != NULL);
+    assert(std::string(node->name, node->len) == "Rahul");
+
+    node = znode_offset(node, 2);
+    assert(node != NULL);
+    assert(std::string(node->name, node->len) == "Sam");
+
+    node = znode_offset(node, -2);
+    assert(node != NULL);
+    assert(std::string(node->name, node->len) == "Rahul");
+
+    // Out-of-range offset.
+    node = znode_offset(node, 100);
+    assert(node == NULL);
+
+    zset_clear(&zset);
+
+    std::cout << "Range helper tests passed!\n";
 }
 
 int main() {
@@ -111,7 +168,7 @@ int main() {
     assert(zset_lookup(&zset, "Rahul", 5) == nullptr);
 
     std::cout << "Test 7: Clear sorted set\n";
-
+    test_range_helpers();
     zset_clear(&zset);
 
     assert(zset.root == nullptr);
