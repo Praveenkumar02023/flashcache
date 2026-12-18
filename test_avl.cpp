@@ -192,6 +192,47 @@ static void verify(
     assert(actual == expected);
 }
 
+// Test avl_offset() against the expected sorted order.
+static void test_avl_offset(
+    AVLNode *root,
+    const std::set<int> &reference
+) {
+    std::vector<int> sorted(
+        reference.begin(),
+        reference.end()
+    );
+
+    int n = (int)sorted.size();
+
+    for (int i = 0; i < n; i++) {
+
+        // Start from the node at sorted position i.
+        AVLNode *start = avl_search(root, sorted[i]);
+
+        assert(start != NULL);
+
+        // Test every valid relative offset.
+        for (int j = 0; j < n; j++) {
+
+            int64_t offset = j - i;
+
+            AVLNode *actual = avl_offset(start, offset);
+
+            AVLNode *expected = avl_search(root, sorted[j]);
+
+            assert(actual == expected);
+        }
+
+        // Test offset before the first element.
+        assert(avl_offset(start, -i - 1) == NULL);
+
+        // Test offset beyond the last element.
+        assert(avl_offset(start, n - i) == NULL);
+    }
+
+    std::cout << "All avl_offset tests passed!\n";
+}
+
 // Run deterministic and randomized tests.
 int main() {
     AVLNode *root = NULL;
@@ -242,6 +283,7 @@ int main() {
     for (int i = 1; i <= 1000; i++) {
         insert(i);
     }
+    test_avl_offset(root, reference);
 
     // -------------------------------------------------
     // Test 2: Ascending deletion.
